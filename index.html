@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>贪吃蛇游戏 | 经典复刻</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1a472a 0%, #0e2a1a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Roboto', system-ui, -apple-system, 'Microsoft YaHei', sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* 游戏容器 - 响应式卡片 */
+        .game-container {
+            background: rgba(10, 25, 15, 0.75);
+            backdrop-filter: blur(2px);
+            border-radius: 56px;
+            padding: 20px 24px 28px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        /* 信息栏 */
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+            background: #0d2b1c;
+            padding: 12px 20px;
+            border-radius: 60px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.3), 0 3px 6px rgba(0,0,0,0.2);
+        }
+
+        .score-box {
+            background: #010f07;
+            padding: 5px 18px;
+            border-radius: 40px;
+            color: #d4ffb0;
+            font-weight: bold;
+            font-size: 1.5rem;
+            letter-spacing: 1px;
+            box-shadow: inset 0 1px 3px #00ff8022, 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .score-box span {
+            font-size: 0.85rem;
+            color: #8bc34a;
+            margin-right: 8px;
+        }
+
+        .best-box {
+            background: #1f3d2c;
+            padding: 5px 18px;
+            border-radius: 40px;
+            color: #f9e45b;
+            font-weight: bold;
+            font-size: 1.3rem;
+        }
+
+        .best-box span {
+            font-size: 0.8rem;
+            color: #cdffa7;
+            margin-right: 6px;
+        }
+
+        /* Canvas 区域 - 自适应 */
+        .canvas-wrapper {
+            display: flex;
+            justify-content: center;
+            border-radius: 32px;
+            background: #051a0e;
+            padding: 8px;
+            box-shadow: inset 0 0 0 2px #2b6e3c, 0 12px 28px black;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 24px;
+            width: 100%;
+            height: auto;
+            cursor: pointer;
+            background-color: #1b3b2a;
+            box-shadow: 0 0 0 2px #6f9e7c;
+        }
+
+        /* 方向控制区 (移动端适配) */
+        .control-panel {
+            margin-top: 26px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .dpad {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dpad-row {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+        }
+
+        .ctrl-btn {
+            background: #2c4b36;
+            border: none;
+            width: 70px;
+            height: 70px;
+            border-radius: 50px;
+            font-size: 2.4rem;
+            font-weight: bold;
+            color: #eaffd0;
+            cursor: pointer;
+            box-shadow: 0 7px 0 #0e2a1a;
+            transition: all 0.07s linear;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            background: radial-gradient(circle at 30% 20%, #3e6a4e, #1f3f2c);
+        }
+
+        .ctrl-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 3px 0 #0e2a1a;
+        }
+
+        .reset-btn {
+            background: #d96c2b;
+            box-shadow: 0 7px 0 #7b3a12;
+            color: white;
+            font-size: 1.3rem;
+            font-weight: bold;
+            padding: 12px 28px;
+            width: auto;
+            gap: 8px;
+            letter-spacing: 1px;
+        }
+
+        .reset-btn span {
+            font-size: 1.3rem;
+        }
+
+        /* 状态小提示 */
+        .status-tip {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 0.85rem;
+            color: #b7e0a5;
+            background: #0a2819b3;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 6px 18px;
+            border-radius: 60px;
+            backdrop-filter: blur(2px);
+        }
+
+        /* 响应式: 手机横屏或小尺寸调整按钮大小 */
+        @media (max-width: 550px) {
+            .game-container {
+                padding: 12px 16px 22px;
+            }
+            .ctrl-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 2rem;
+            }
+            .score-box, .best-box {
+                font-size: 1.1rem;
+                padding: 4px 14px;
+            }
+            .info-panel {
+                margin-bottom: 12px;
+            }
+        }
+
+        @media (max-width: 450px) {
+            .ctrl-btn {
+                width: 52px;
+                height: 52px;
+                font-size: 1.8rem;
+            }
+            .dpad-row {
+                gap: 12px;
+            }
+            .reset-btn {
+                padding: 8px 22px;
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .ctrl-btn {
+                width: 48px;
+                height: 48px;
+                font-size: 1.5rem;
+            }
+        }
+
+        /* 禁用点击样式 */
+        button {
+            background: none;
+            border: none;
+        }
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 12px;
+            color: #5f866b;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="info-panel">
+        <div class="score-box"><span>🍎 得分</span> <span id="scoreValue">0</span></div>
+        <div class="best-box"><span>🏆 最高</span> <span id="bestScore">0</span></div>
+    </div>
+    <div class="canvas-wrapper">
+        <canvas id="snakeCanvas" width="500" height="500" style="width:100%; height:auto; max-width:600px; aspect-ratio:1/1"></canvas>
+    </div>
+    <div class="control-panel">
+        <div class="dpad">
+            <div class="dpad-row">
+                <button class="ctrl-btn" data-dir="up">▲</button>
+            </div>
+            <div class="dpad-row">
+                <button class="ctrl-btn" data-dir="left">◀</button>
+                <button class="ctrl-btn" data-dir="down">▼</button>
+                <button class="ctrl-btn" data-dir="right">▶</button>
+            </div>
+        </div>
+        <button class="ctrl-btn reset-btn" id="resetButton">🔄 新一局</button>
+    </div>
+    <div class="status-tip" id="gameStatusTip">
+        🎮 键盘方向键 / 触摸按钮  |  小心别撞墙或撞到自己~
+    </div>
+    <footer>🐍 经典贪吃蛇 · 自适应尺寸</footer>
+</div>
+
+<script>
+    (function(){
+        // ---------- 游戏配置 ----------
+        const GRID_SIZE = 20;          // 20x20 网格
+        let cellSize = 25;             // 动态计算 (像素单位)
+        let canvas = document.getElementById('snakeCanvas');
+        let ctx = canvas.getContext('2d');
+
+        // 游戏状态变量
+        let snake = [];         // 坐标数组 [x,y]
+        let food = { x: 12, y: 12 };
+        let direction = 'right';       // 当前移动方向
+        let nextDirection = 'right';
+        let score = 0;
+        let bestScore = 0;
+        let gameLoop = null;
+        let isGameActive = true;        // true: 游戏中, false: 结束/胜利
+        let isWin = false;
+        let gameOverFlag = false;       // 辅助显示信息
+        
+        // DOM 元素
+        const scoreSpan = document.getElementById('scoreValue');
+        const bestSpan = document.getElementById('bestScore');
+        const resetBtn = document.getElementById('resetButton');
+        const statusTip = document.getElementById('gameStatusTip');
+        
+        // 加载本地最高分
+        function loadBestScore() {
+            const stored = localStorage.getItem('snakeBestScore');
+            if(stored !== null && !isNaN(parseInt(stored))) {
+                bestScore = parseInt(stored);
+            } else {
+                bestScore = 0;
+            }
+            bestSpan.innerText = bestScore;
+        }
+        
+        // 保存最高分
+        function saveBestScore() {
+            if(score > bestScore) {
+                bestScore = score;
+                bestSpan.innerText = bestScore;
+                localStorage.setItem('snakeBestScore', bestScore);
+            }
+        }
+        
+        // 更新得分UI
+        function updateScoreUI() {
+            scoreSpan.innerText = score;
+            if(score > bestScore) {
+                bestSpan.innerText = score;
+            }
+        }
+        
+        // 初始化蛇 (经典3节)
+        function initSnake() {
+            return [
+                [10, 10],
+                [9, 10],
+                [8, 10]
+            ];
+        }
+        
+        // 随机生成空闲食物位置 (返回坐标或 null 表示无空位 -> 胜利)
+        function generateRandomFood() {
+            // 获取所有空闲格子
+            const totalCells = GRID_SIZE * GRID_SIZE;
+            if(snake.length >= totalCells) {
+                return null;   // 胜利, 无空位
+            }
+            // 使用快速随机尝试 + 防死循环 (最大循环次数)
+            let maxAttempts = 3000;
+            while(maxAttempts-- > 0) {
+                const randX = Math.floor(Math.random() * GRID_SIZE);
+                const randY = Math.floor(Math.random() * GRID_SIZE);
+                if(!snake.some(segment => segment[0] === randX && segment[1] === randY)) {
+                    return { x: randX, y: randY };
+                }
+            }
+            // 极端情况: 理论上还有空位但随机没找到 -> 遍历所有格子 (兜底)
+            for(let i = 0; i < GRID_SIZE; i++) {
+                for(let j = 0; j < GRID_SIZE; j++) {
+                    if(!snake.some(seg => seg[0] === i && seg[1] === j)) {
+                        return { x: i, y: j };
+                    }
+                }
+            }
+            return null; // 全满胜利
+        }
+        
+        // 游戏胜利处理
+        function handleWin() {
+            if(!isGameActive) return;
+            isGameActive = false;
+            isWin = true;
+            gameOverFlag = true;
+            if(gameLoop) {
+                clearInterval(gameLoop);
+                gameLoop = null;
+            }
+            statusTip.innerHTML = "🎉✨ 奇迹！你赢了！ ✨🎉  点击「新一局」继续挑战";
+            draw(); // 重新绘制并显示胜利特效文字
+        }
+        
+        // 游戏结束处理 (碰撞)
+        function handleGameOver() {
+            if(!isGameActive) return;
+            isGameActive = false;
+            isWin = false;
+            gameOverFlag = true;
+            if(gameLoop) {
+                clearInterval(gameLoop);
+                gameLoop = null;
+            }
+            statusTip.innerHTML = "💀 游戏结束 💀  点击「新一局」重新开始";
+            draw(); // 绘制结束画面
+            // 最高分已经在得分时尝试保存过了，这里再次确保
+            saveBestScore();
+        }
+        
+        // 核心移动逻辑 (返回是否移动有效，并更新状态)
+        function moveSnake() {
+            if(!isGameActive) return false;
+            
+            // 正式采用下一个有效方向
+            let newDir = nextDirection;
+            // 禁止反向
+            if((newDir === 'right' && direction === 'left') ||
+               (newDir === 'left' && direction === 'right') ||
+               (newDir === 'up' && direction === 'down') ||
+               (newDir === 'down' && direction === 'up')) {
+                newDir = direction;
+            }
+            direction = newDir;
+            
+            // 计算新蛇头坐标
+            let head = snake[0];
+            let newHeadX = head[0];
+            let newHeadY = head[1];
+            switch(direction) {
+                case 'right': newHeadX++; break;
+                case 'left': newHeadX--; break;
+                case 'up': newHeadY--; break;
+                case 'down': newHeadY++; break;
+                default: break;
+            }
+            
+            // 检查是否吃到食物
+            const willEat = (newHeadX === food.x && newHeadY === food.y);
+            
+            // 构建新蛇数组 (临时)
+            let newSnake;
+            if(willEat) {
+                // 吃到了: 头部插入，身体全部保留 (长度+1)
+                newSnake = [[newHeadX, newHeadY], ...snake];
+            } else {
+                // 没吃到: 头部插入，移除尾部
+                newSnake = [[newHeadX, newHeadY], ...snake.slice(0, -1)];
+            }
+            
+            // 碰撞检测 (边界 & 自身)
+            // 边界碰撞
+            if(newHeadX < 0 || newHeadX >= GRID_SIZE || newHeadY < 0 || newHeadY >= GRID_SIZE) {
+                handleGameOver();
+                return false;
+            }
+            // 自身碰撞: 检查新蛇头是否与新蛇身其他部分重叠 (索引0是头，检查索引1及之后)
+            const headPos = newSnake[0];
+            for(let i = 1; i < newSnake.length; i++) {
+                if(newSnake[i][0] === headPos[0] && newSnake[i][1] === headPos[1]) {
+                    handleGameOver();
+                    return false;
+                }
+            }
+            
+            // 更新蛇
+            snake = newSnake;
+            
+            // 处理食物逻辑
+            if(willEat) {
+                score++;
+                updateScoreUI();
+                saveBestScore();     // 每次得分检查最高
+                // 生成新食物
+                const newFood = generateRandomFood();
+                if(newFood === null) {
+                    // 蛇已经满格胜利！
+                    handleWin();
+                    return false;
+                } else {
+                    food = newFood;
+                }
+            }
+            
+            // 胜利额外检测: 蛇长达到400, 理论上generateRandomFood会返回null并胜利，但二次确保
+            if(snake.length === GRID_SIZE * GRID_SIZE) {
+                handleWin();
+                return false;
+            }
+            
+            // 移动成功重绘
+            draw();
+            return true;
+        }
+        
+        // ---------- 绘图模块 (完全自适应canvas分辨率) ----------
+        function resizeCanvasAndDraw() {
+            // 获取父容器实际可用宽度 (canvas-wrapper 内边距影响不大)
+            const wrapper = document.querySelector('.canvas-wrapper');
+            const maxWidth = Math.min(wrapper.clientWidth - 16, window.innerWidth - 60);
+            // 我们希望canvas像素尺寸为 格数*单元格整数大小，保持清晰
+            let targetSize = maxWidth;
+            // 计算cellSize，保证每个格子是整数像素
+            let rawCell = targetSize / GRID_SIZE;
+            cellSize = Math.floor(rawCell);
+            if(cellSize < 4) cellSize = 8;  // 极小情况安全
+            
+            const newCanvasSize = cellSize * GRID_SIZE;
+            canvas.width = newCanvasSize;
+            canvas.height = newCanvasSize;
+            // 同步CSS宽高保持比例 (让canvas元素本身大小和像素一致，避免模糊)
+            canvas.style.width = `${newCanvasSize}px`;
+            canvas.style.height = `${newCanvasSize}px`;
+            
+            // 重绘游戏内容
+            draw();
+        }
+        
+        // 绘制游戏 (蛇、食物、网格、结束/胜利文字)
+        function draw() {
+            if(!canvas || !ctx) return;
+            const w = canvas.width;
+            const h = canvas.height;
+            const cs = cellSize;
+            
+            // 背景 (网格+底色)
+            ctx.fillStyle = '#1e3e2c';
+            ctx.fillRect(0, 0, w, h);
+            // 绘制网格线 (浅绿线)
+            ctx.strokeStyle = '#2f6a47';
+            ctx.lineWidth = 1;
+            for(let i = 0; i <= GRID_SIZE; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * cs, 0);
+                ctx.lineTo(i * cs, h);
+                ctx.stroke();
+                ctx.moveTo(0, i * cs);
+                ctx.lineTo(w, i * cs);
+                ctx.stroke();
+            }
+            
+            // 绘制食物 (红橙色渐变圆)
+            ctx.shadowBlur = 0;
+            const fx = food.x * cs;
+            const fy = food.y * cs;
+            ctx.beginPath();
+            ctx.arc(fx + cs/2, fy + cs/2, cs * 0.4, 0, Math.PI*2);
+            ctx.fillStyle = '#ff6b4a';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(fx + cs/2, fy + cs/2, cs * 0.2, 0, Math.PI*2);
+            ctx.fillStyle = '#ffdd87';
+            ctx.fill();
+            // 高光
+            ctx.beginPath();
+            ctx.arc(fx + cs*0.65, fy + cs*0.35, cs*0.08, 0, Math.PI*2);
+            ctx.fillStyle = '#ffffffcc';
+            ctx.fill();
+            
+            // 绘制蛇身 (鳞片质感)
+            for(let i = 0; i < snake.length; i++) {
+                const [sx, sy] = snake[i];
+                const x = sx * cs;
+                const y = sy * cs;
+                const grad = ctx.createLinearGradient(x, y, x+cs, y+cs);
+                if(i === 0) {
+                    grad.addColorStop(0, '#78d655');
+                    grad.addColorStop(1, '#3f9e2c');
+                } else {
+                    grad.addColorStop(0, '#5fb841');
+                    grad.addColorStop(1, '#308020');
+                }
+                ctx.fillStyle = grad;
+                ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2);
+                // 眼睛 (蛇头)
+                if(i === 0) {
+                    ctx.fillStyle = '#ffffff';
+                    const eyeSize = cs * 0.2;
+                    const eyeOffsetX = cs * 0.25;
+                    const eyeOffsetY = cs * 0.3;
+                    ctx.beginPath();
+                    ctx.arc(x + eyeOffsetX, y + eyeOffsetY, eyeSize, 0, Math.PI*2);
+                    ctx.arc(x + cs - eyeOffsetX, y + eyeOffsetY, eyeSize, 0, Math.PI*2);
+                    ctx.fill();
+                    ctx.fillStyle = '#000000';
+                    ctx.beginPath();
+                    ctx.arc(x + eyeOffsetX, y + eyeOffsetY, eyeSize*0.5, 0, Math.PI*2);
+                    ctx.arc(x + cs - eyeOffsetX, y + eyeOffsetY, eyeSize*0.5, 0, Math.PI*2);
+                    ctx.fill();
+                }
+            }
+            
+            // 如果游戏结束或者胜利，显示遮罩文字
+            if(!isGameActive) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, w, h);
+                ctx.font = `bold ${Math.floor(cs * 1.6)}px "Segoe UI", system-ui`;
+                ctx.fillStyle = '#f5ffcf';
+                ctx.shadowBlur = 0;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                let message = isWin ? "✨ 大获全胜 ✨" : "☠️ GAME OVER ☠️";
+                ctx.fillText(message, w/2, h/2 - cs);
+                ctx.font = `${Math.floor(cs * 0.9)}px system-ui`;
+                ctx.fillStyle = '#e0ffb0';
+                ctx.fillText("点击「新一局」", w/2, h/2 + cs);
+                ctx.textAlign = 'left';
+            }
+        }
+        
+        // ---------- 方向控制逻辑 (键盘+触摸) ----------
+        function setDirection(newDir) {
+            if(!isGameActive) return;
+            // 禁止原地掉头的基础检查 (和当前方向相反)
+            if((newDir === 'right' && direction === 'left') ||
+               (newDir === 'left' && direction === 'right') ||
+               (newDir === 'up' && direction === 'down') ||
+               (newDir === 'down' && direction === 'up')) {
+                return;
+            }
+            nextDirection = newDir;
+        }
+        
+        // 键盘事件
+        function handleKeydown(e) {
+            const key = e.key;
+            e.preventDefault();
+            if(key === 'ArrowUp') setDirection('up');
+            else if(key === 'ArrowDown') setDirection('down');
+            else if(key === 'ArrowLeft') setDirection('left');
+            else if(key === 'ArrowRight') setDirection('right');
+            // 可选: 按 R 重置
+            else if(key === 'r' || key === 'R') resetGame();
+        }
+        
+        // 重置游戏所有状态
+        function resetGame() {
+            // 清除旧循环
+            if(gameLoop) {
+                clearInterval(gameLoop);
+                gameLoop = null;
+            }
+            // 重置变量
+            snake = initSnake();
+            direction = 'right';
+            nextDirection = 'right';
+            score = 0;
+            isGameActive = true;
+            isWin = false;
+            gameOverFlag = false;
+            updateScoreUI();
+            // 重置食物 (确保不在蛇身上)
+            const initialFood = { x: 15, y: 10 };
+            // 保证食物不与初始蛇重叠
+            let foodValid = false;
+            let tryFood = { x: 15, y: 10 };
+            if(!snake.some(seg => seg[0] === tryFood.x && seg[1] === tryFood.y)) {
+                foodValid = true;
+                food = tryFood;
+            } else {
+                for(let i=0; i<GRID_SIZE; i++) {
+                    let ok = true;
+                    for(let j=0; j<GRID_SIZE; j++) {
+                        if(!snake.some(seg => seg[0]===i && seg[1]===j)) {
+                            food = { x: i, y: j };
+                            foodValid = true;
+                            break;
+                        }
+                    }
+                    if(foodValid) break;
+                }
+            }
+            if(!foodValid) {
+                // 极端情况初始就满？不可能 重新生成
+                food = { x: 5, y: 5 };
+            }
+            // 重新计算画板尺寸并绘制
+            resizeCanvasAndDraw();
+            // 重置状态提示
+            statusTip.innerHTML = "🎮 游戏中... 方向键 / 触摸按钮 | 目标吃满20x20！";
+            // 启动新计时器 (速度 140ms 适中)
+            gameLoop = setInterval(() => {
+                if(isGameActive) {
+                    moveSnake();
+                }
+            }, 140);
+        }
+        
+        // 监听窗口变化重新适配canvas (防抖)
+        let resizeTimer;
+        function handleResize() {
+            if(resizeTimer) clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if(!isGameActive && gameLoop === null) {
+                    // 如果游戏结束状态，重绘保持尺寸更新
+                    resizeCanvasAndDraw();
+                } else {
+                    // 游戏活跃也要更新画布清晰度，蛇数据不变，直接重绘尺寸
+                    const wasActive = isGameActive;
+                    // 保持游戏状态，仅调整尺寸重绘
+                    resizeCanvasAndDraw();
+                }
+            }, 100);
+        }
+        
+        // ---------- 触摸按钮绑定 ----------
+        function bindControls() {
+            const upBtn = document.querySelector('[data-dir="up"]');
+            const downBtn = document.querySelector('[data-dir="down"]');
+            const leftBtn = document.querySelector('[data-dir="left"]');
+            const rightBtn = document.querySelector('[data-dir="right"]');
+            if(upBtn) upBtn.addEventListener('click', (e) => { e.preventDefault(); setDirection('up'); });
+            if(downBtn) downBtn.addEventListener('click', (e) => { e.preventDefault(); setDirection('down'); });
+            if(leftBtn) leftBtn.addEventListener('click', (e) => { e.preventDefault(); setDirection('left'); });
+            if(rightBtn) rightBtn.addEventListener('click', (e) => { e.preventDefault(); setDirection('right'); });
+            resetBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                resetGame();
+            });
+            // 移动端touch避免页面缩放
+            const allBtns = document.querySelectorAll('.ctrl-btn');
+            allBtns.forEach(btn => {
+                btn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    btn.click();
+                });
+            });
+        }
+        
+        // 防止页面方向键滚动
+        window.addEventListener('keydown', function(e) {
+            if(e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                handleKeydown(e);
+            }
+            if(e.key === 'r' || e.key === 'R') {
+                e.preventDefault();
+                resetGame();
+            }
+        });
+        
+        // 初始化游戏
+        function init() {
+            loadBestScore();
+            bindControls();
+            resetGame();        // 会启动interval并画图
+            window.addEventListener('resize', handleResize);
+            // 立即适应尺寸
+            setTimeout(() => {
+                resizeCanvasAndDraw();
+            }, 30);
+        }
+        
+        init();
+    })();
+</script>
+</body>
+</html>
